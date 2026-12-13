@@ -1,108 +1,146 @@
-\version "2.19.15"
+\version "2.24.4"
 \language "english"
-\include "violin-functions.ly"
 
-\layout {indent=0 }
-
-harmonicsG = {
- % \override Staff.NoteColumn #'ignore-collision = ##t
- % \override NoteHead #'style = #'harmonic-mixed
-  \new Voice  {
-    << { <g_2 b \harmonic >  <g c'_3 \harmonic > <g d'_4 \harmonic > <g e'_3 \harmonic >}
-        \\
-       { \harmonicPitch  b''  
-         \harmonicPitch  g'' 
-         \harmonicPitch  d''  
-         \harmonicPitch  b''}
-    >>
-  }
+\header {
+  title = "Violin Harmonics"
+  subtitle = "Natural Harmonics — touch point + sounding pitch"
+  tagline = ""
 }
 
-
-
-\score {
-    \new Staff { \harmonicsG }
-  \layout { }
+global = {
+  \cadenzaOn
+  \omit Staff.TimeSignature
+  \override Staff.BarLine.stencil = ##f
+  \override Staff.SpanBar.stencil = ##f
+  \omit Score.BarNumber
 }
 
+\markup \large \bold "A string"
+
+\relative c'' { 
+  \override Staff.NoteColumn.ignore-collision = ##t 
+  \override NoteHead.style = #'harmonic-mixed 
+  << { \oneVoice 
+       <a_0 e'_2 \harmonic>4 
+       <a_0 d_1 \harmonic>4 
+     } 
+     \\
+     { %
+       \oneVoice 
+       \tiny \override Stem.stencil = ##f 
+       \override Flag.stencil = ##f 
+       <\parenthesize e''> 
+       <\parenthesize e> } 
+>> }
 
 
-% ****************************************************************
-% HARMONICS 
-% ****************************************************************
-scaleHarmonics = \relative c' {
-\autoBeamOff
-<d _0  g -3\harmonic>4 <e -1  a -4\harmonic>
-<fs-1  b -4\harmonic>  <g -1  c -4\harmonic>
-}
-
-
-\score {\new Staff { \scaleHarmonics }}
-
-
-% ****************************************************************
-% HARMONICS WITH PITCH
-% ****************************************************************
-scaleHarmonicsWithPitch = \relative c' {
-\autoBeamOff
-<<
-  {
-    \oneVoice
-    \stemDown
-    <d _0  g _3\harmonic>8 <e _1  a _4\harmonic>
-    <fs-1  b _4\harmonic>  <g _1  c _4\harmonic>
-  }
-   \\
-  {
-    \stemUp
-   % \oneVoice
-   \harmonicPitch  d'8
-   \harmonicPitch  e
-   \harmonicPitch  f
-   \harmonicPitch  g 
-  }
->>
-}
-
-
-\score {\new Staff { \scaleHarmonicsWithPitch }}
-
-%% http://lsr.di.unimi.it/LSR/Item?id=544
-
-\relative c'' {
+% ------------------------------------------------------------
+% Function: harmonic event + tiny parenthesized sounding event
+%
+% Usage:
+%   \harmWithSound <HARMONIC_EVENT> <SOUNDING_EVENT>
+%
+% Example:
+%   \harmWithSound <a e'\harmonic>4 <\parenthesize e''>4
+%   \harmWithSound <a_0 d_1\harmonic>4 <\parenthesize a'>4
+% ------------------------------------------------------------
+harmWithSound =
+#(define-music-function (parser location harmEvent soundEvent)
+   (ly:music? ly:music?)
+#{
   \override Staff.NoteColumn.ignore-collision = ##t
   \override NoteHead.style = #'harmonic-mixed
   <<
     {
       \oneVoice
-      <a_0 e'_2 \harmonic>4
-      <a_0 d_1   \harmonic>4
+      $harmEvent
     }
     \\
     {
-      %\oneVoice
       \tiny
       \override Stem.stencil = ##f
       \override Flag.stencil = ##f
-      <\parenthesize e''>
-      <\parenthesize e>
+      \override Parentheses.font-size = #0
+      % optional: make the small note sit a touch higher
+      \override NoteHead.extra-offset = #'(0 . 1.2)
+      $soundEvent
+      \revert NoteHead.extra-offset
+      \revert Parentheses.font-size
+      \revert Flag.stencil
+      \revert Stem.stencil
     }
   >>
+  \revert NoteHead.style
+  \revert Staff.NoteColumn.ignore-collision
+#})
+
+% ============================================================
+% 4 separate scores — one per violin string
+% (These are “reference ladders” you can replace with your
+% preferred finger/position sequence later.)
+% ============================================================
+
+\markup \large \bold "G string"
+\score {
+  \new Staff {
+    \relative c'' {
+      \global
+      % Natural harmonic ladder on G string
+      % (touch pitch shown as harmonic; sounding in parentheses)
+      \harmWithSound <g,\harmonic>4   <\parenthesize g'>4
+      \harmWithSound <d\harmonic>4    <\parenthesize d''>4
+      \harmWithSound <g\harmonic>4    <\parenthesize g''>4
+      \harmWithSound <b\harmonic>4    <\parenthesize b''>4
+      \harmWithSound <d'\harmonic>4   <\parenthesize d'''>4
+    }
+  }
+  \layout { }
 }
 
-
-%% http://lsr.di.unimi.it/LSR/Item?id=485
-
-har =
-#(define-music-function ( note) (ly:music?)
-  #{ 
-    %\tweak style #'harmonic-mixed
-     $note #})
- 
-%% Remark:
-%% change to next line, during 2.20-upgrade
-%% har = \tweak style #'harmonic-mixed \etc
-  
-{
- <c' \har c''>2 <c' \har c''>4 <c' \har c''>8 <c' \har c''>
+\markup \large \bold "D string"
+\score {
+  \new Staff {
+    \relative c'' {
+      \global
+      \key d \major
+      \harmWithSound <d,\harmonic>4   <\parenthesize d'>4
+      \harmWithSound <a\harmonic>4    <\parenthesize a'>4
+      \harmWithSound <d\harmonic>4    <\parenthesize d''>4
+      \harmWithSound <fs\harmonic>4   <\parenthesize fs''>4
+      \harmWithSound <a\harmonic>4    <\parenthesize a''>4
+    }
+  }
+  \layout { }
 }
+
+\markup \large \bold "A string"
+\score {
+  \new Staff {
+    \relative c'' {
+      \global
+      \key a \major
+      \harmWithSound <a,\harmonic>4     <\parenthesize a'>4
+      \harmWithSound <e\harmonic>4      <\parenthesize e''>4
+      \harmWithSound <a\harmonic>4      <\parenthesize a''>4
+      \harmWithSound <cs'\harmonic>4    <\parenthesize cs'''>4
+      \harmWithSound <e'\harmonic>4     <\parenthesize e'''>4
+    }
+  }
+  \layout { }
+}
+
+\markup \large \bold "E string"
+\score {
+  \new Staff {
+    \relative c'' {
+      \global
+      \harmWithSound <e\harmonic>4      <\parenthesize e''>4
+      \harmWithSound <b\harmonic>4      <\parenthesize b''>4
+      \harmWithSound <e'\harmonic>4     <\parenthesize e'''>4
+      \harmWithSound <gs'\harmonic>4    <\parenthesize gs'''>4
+      \harmWithSound <b'\harmonic>4     <\parenthesize b'''>4
+    }
+  }
+  \layout { }
+}
+                                                                                                                   
